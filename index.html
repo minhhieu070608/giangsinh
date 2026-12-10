@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas - Món Quà Dành Cho Em</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body {
+      overflow: hidden; background: #070e1a;
+      font-family: 'Quicksand', sans-serif; color: #fff;
+    }
+
+    /* ================= 1. MÀN HÌNH KHÓA MẬT KHẨU ================= */
+    #lock-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at center, #f8fafc 0%, #dbeafe 100%);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #lock-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .lock-title {
+      font-family: 'Cinzel', serif; font-size: clamp(22px, 4vw, 32px);
+      color: #1e3a8a; letter-spacing: 2px; margin-bottom: 24px; font-weight: 700;
+      text-shadow: 0 2px 10px rgba(30, 58, 138, 0.15);
+    }
+    .lock-card {
+      background: rgba(255, 255, 255, 0.9); border-radius: 24px; padding: 24px;
+      display: flex; gap: 24px; align-items: center; flex-wrap: wrap; justify-content: center;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15); border: 2px solid #e2e8f0;
+    }
+    .lock-photo-frame {
+      width: 190px; height: 240px; border-radius: 16px; padding: 6px;
+      background: linear-gradient(135deg, #fde68a, #d97706);
+      box-shadow: 0 10px 25px rgba(217, 119, 6, 0.25);
+    }
+    .lock-photo-frame img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #fda4af;
+    }
+    .keypad-box { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .pass-display {
+      width: 196px; height: 46px; background: #fff; border: 2.5px solid #d97706;
+      border-radius: 10px; display: flex; justify-content: space-around; align-items: center;
+      font-size: 22px; font-weight: 700; color: #1e293b; letter-spacing: 6px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .pass-display.shake { animation: shake 0.35s ease; border-color: #ef4444; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .keys-grid { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; }
+    .key-btn {
+      width: 56px; height: 46px; border-radius: 50%; border: 1.5px solid #e2e8f0;
+      background: #ffffff; color: #334155; font-size: 17px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.06); transition: all 0.15s;
+    }
+    .key-btn:hover { background: #fef3c7; border-color: #f59e0b; transform: translateY(-2px); }
+    .key-btn:active { transform: scale(0.94); }
+
+    /* ================= 2. MÀN HÌNH CHÀO MERRY CHRISTMAS ================= */
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 150;
+      background: rgba(7, 14, 26, 0.72); backdrop-filter: blur(5px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; opacity: 0; pointer-events: none; transition: opacity 1s ease;
+    }
+    #intro-overlay.show { opacity: 1; }
+    .intro-star { font-size: 38px; color: #facc15; text-shadow: 0 0 25px #f59e0b; margin-bottom: 8px; }
+    .intro-main {
+      font-family: 'Cinzel', serif; font-size: clamp(28px, 6vw, 54px); font-weight: 700;
+      background: linear-gradient(to bottom, #fef08a, #f59e0b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      letter-spacing: 3px; filter: drop-shadow(0 4px 15px rgba(245, 158, 11, 0.45));
+    }
+    .intro-sub {
+      font-family: 'Dancing Script', cursive; font-size: clamp(18px, 3vw, 26px);
+      color: #e2e8f0; margin-top: 8px;
+    }
+
+    /* ================= 3. CẢNH 3D & BONG BÓNG NGƯỜI TUYẾT ================= */
+    canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    #snowman-bubble {
+      position: absolute; top: 36%; right: 12%; background: #ffffff; color: #1e293b;
+      padding: 11px 16px; border-radius: 18px; font-weight: 700; font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(10px);
+      transition: all 0.5s ease; pointer-events: none; max-width: 195px; text-align: center; z-index: 20;
+    }
+    #snowman-bubble::after {
+      content: ''; position: absolute; bottom: -9px; left: 28px;
+      border-width: 9px 9px 0; border-style: solid; border-color: #ffffff transparent transparent;
+    }
+    #snowman-bubble.show { opacity: 1; transform: translateY(0); }
+
+    /* ================= 4. THIỆP CHÚC & ALBUM ẢNH VIỀN VÀNG ================= */
+    .card-modal {
+      position: fixed; inset: 0; z-index: 180;
+      background: rgba(5, 10, 20, 0.72); backdrop-filter: blur(8px);
+      display: none; justify-content: center; align-items: center; padding: 20px;
+    }
+    .gold-card {
+      position: relative; width: 100%; max-width: 350px;
+      background: linear-gradient(145deg, #fffbeb, #fef3c7);
+      border: 4px solid #d97706; border-radius: 20px; padding: 22px 18px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 3px #fde68a;
+      text-align: center; color: #1e293b; animation: popIn 0.35s ease;
+    }
+    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .close-circle {
+      position: absolute; top: -12px; right: -12px; width: 32px; height: 32px;
+      border-radius: 50%; background: #dc2626; color: #fff; border: 2px solid #fff;
+      font-weight: bold; font-size: 15px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .card-header {
+      font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700;
+      color: #b45309; letter-spacing: 1.5px; margin-bottom: 12px;
+    }
+
+    /* Giao diện xem ảnh có nút chuyển trái/phải */
+    .photo-viewer { position: relative; width: 100%; height: 330px; border-radius: 12px; overflow: hidden; border: 2px solid #f59e0b; background: #fda4af; }
+    .photo-viewer img { width: 100%; height: 100%; object-fit: cover; }
+    .nav-arrow {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.88);
+      border: none; color: #1e293b; font-weight: bold; font-size: 16px; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .nav-arrow.prev { left: 8px; }
+    .nav-arrow.next { right: 8px; }
+    .photo-caption { margin-top: 12px; font-size: 14px; font-weight: 600; color: #78350f; }
+
+    /* Giao diện thư tay khi mở hộp quà */
+    .letter-paper {
+      background: repeating-linear-gradient(#fffbeb, #fffbeb 27px, #fde68a 28px);
+      border-radius: 12px; padding: 16px 14px; min-height: 250px;
+      font-family: 'Dancing Script', cursive; font-size: 20px; line-height: 28px;
+      color: #451a03; text-align: left; border: 1px dashed #d97706;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. MÀN HÌNH KHÓA MẬT KHẨU -->
+  <div id="lock-screen">
+    <div class="lock-title">❄ MERRY CHRISTMAS ❄</div>
+    <div class="lock-card">
+      <div class="lock-photo-frame">
+        <img id="lock-avatar" src="anh1.jpg" alt="Em yêu" onerror="this.style.display='none'" />
+      </div>
+      <div class="keypad-box">
+        <div class="pass-display" id="pass-display">_ _ _ _</div>
+        <div class="keys-grid">
+          <button class="key-btn" onclick="pressKey('1')">1</button>
+          <button class="key-btn" onclick="pressKey('2')">2</button>
+          <button class="key-btn" onclick="pressKey('3')">3</button>
+          <button class="key-btn" onclick="pressKey('4')">4</button>
+          <button class="key-btn" onclick="pressKey('5')">5</button>
+          <button class="key-btn" onclick="pressKey('6')">6</button>
+          <button class="key-btn" onclick="pressKey('7')">7</button>
+          <button class="key-btn" onclick="pressKey('8')">8</button>
+          <button class="key-btn" onclick="pressKey('9')">9</button>
+          <button class="key-btn" onclick="clearPass()">C</button>
+          <button class="key-btn" onclick="pressKey('0')">0</button>
+          <button class="key-btn" onclick="delPass()">⌫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MÀN HÌNH CHÀO MERRY CHRISTMAS -->
+  <div id="intro-overlay">
+    <div class="intro-star">★</div>
+    <div class="intro-main">MERRY CHRISTMAS</div>
+    <div class="intro-sub">"May your Christmas be filled with magic and joy"</div>
+  </div>
+
+  <!-- 3. KHÔNG GIAN 3D RỪNG THÔNG BAN ĐÊM -->
+  <canvas id="scene"></canvas>
+  <div id="snowman-bubble">Hãy mở quà để xem lời nhắn</div>
+
+  <!-- 4A. MODAL XEM ALBUM ẢNH -->
+  <div class="card-modal" id="photo-modal">
+    <div class="gold-card">
+      <button class="close-circle" onclick="closeModals()">✕</button>
+      <div class="card-header">✦ MERRY CHRISTMAS ✦</div>
+      <div class="photo-viewer">
+        <img id="album-img" src="anh1.jpg" alt="Kỷ niệm" />
+        <button class="nav-arrow prev" onclick="changePhoto(-1)">‹</button>
+        <button class="nav-arrow next" onclick="changePhoto(1)">›</button>
+      </div>
+      <div class="photo-caption" id="album-caption">Kỷ niệm của chúng mình ❤</div>
+    </div>
+  </div>
+
+  <!-- 4B. MODAL THƯ TAY KHI MỞ HỘP QUÀ -->
+  <div class="card-modal" id="letter-modal">
+    <div class="gold-card">
+      <button class="close-circle" onclick="closeModals()">✕</button>
+      <div class="card-header">✦ MERRY CHRISTMAS ✦</div>
+      <div class="letter-paper" id="letter-text"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // TỰ CHỈNH MẬT KHẨU, ẢNH VÀ LỜI CHÚC CỦA BẠN TẠI ĐÂY
+    // ========================================================
+    const PASSCODE = '2512'; // Đổi mật khẩu 4 số (VD: '2512' là 25/12)
+
+    const albumList = [
+      { img: 'anh1.jpg', caption: 'tuất' },
+      { img: 'anh2.jpg', caption: 'tuất' },
+      { img: 'anh3.jpg', caption: 'tuất' },
+      { img: 'anh4.jpg', caption: 'tuất' },
+      { img: 'anh5.jpg', caption: 'tuất' },
+      { img: 'anh6.jpg', caption: 'tuất' }
+    ];
+
+    const giftLetters = [
+      'Gửi em, cô gái đặc biệt của anh! Giữa rất nhiều người, thật vui vì anh đã có cơ hội gặp và biết đến em. Chúc em một mùa Giáng sinh thật bình an và luôn nở nụ cười rạng rỡ nhất nhé!',
+      'Chúc em một Giáng sinh ấm áp, ngập tràn niềm vui và hạnh phúc bên những người thân yêu. Anh hy vọng những khoảng thời gian sắp tới sẽ tràn đầy tiếng cười!',
+      'Anh mong rằng em sẽ luôn giữ sự lạc quan và niềm vui trong cuộc sống',
+    ];
+
+    // ========================================================
+    // XỬ LÝ MỞ KHÓA & HIỆU ỨNG CHÀO MỪNG
+    // ========================================================
+    let currentInput = '';
+    let isLockScreenUnlocked = false;
+    let isSnowmanBubbleDismissed = false;
+    const viewedLetterTexts = new Set();
+
+    function updatePassDisplay() {
+      const disp = document.getElementById('pass-display');
+      let chars = [];
+      for (let i = 0; i < 4; i++) chars.push(currentInput[i] || '_');
+      disp.innerText = chars.join(' ');
+    }
+
+    function pressKey(num) {
+      if (currentInput.length >= 4) return;
+      currentInput += num;
+      updatePassDisplay();
+
+      if (currentInput.length === 4) {
+        if (currentInput === PASSCODE) {
+          setTimeout(() => {
+            document.getElementById('lock-screen').classList.add('hidden');
+            const intro = document.getElementById('intro-overlay');
+            intro.classList.add('show');
+            setTimeout(() => {
+              intro.classList.remove('show');
+              isLockScreenUnlocked = true;
+              startSnowmanGreetingSequence();
+            }, 2500);
+          }, 250);
+        } else {
+          const disp = document.getElementById('pass-display');
+          disp.classList.add('shake');
+          setTimeout(() => {
+            disp.classList.remove('shake');
+            currentInput = '';
+            updatePassDisplay();
+          }, 450);
+        }
+      }
+    }
+    function clearPass() { currentInput = ''; updatePassDisplay(); }
+    function delPass() { currentInput = currentInput.slice(0, -1); updatePassDisplay(); }
+
+    // Logic bong bóng thoại giống hệt đoạn code Dr.Gifter
+    function startSnowmanGreetingSequence() {
+      if (!isLockScreenUnlocked) return;
+      if (isSnowmanBubbleDismissed) return;
+      if (viewedLetterTexts.size > 0) return;
+
+      setTimeout(() => {
+        if (isSnowmanBubbleDismissed || viewedLetterTexts.size > 0) return;
+        document.getElementById('snowman-bubble').classList.add('show');
+      }, 1000);
+    }
+
+    // ========================================================
+    // ĐỒ HỌA 3D KHUNG CẢNH GIÁNG SINH BAN ĐÊM
+    // ========================================================
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+    const loadedImgs = albumList.map(a => { const im = new Image(); im.src = a.img; return im; });
+    let rotY = 0, isDragging = false, lastX = 0;
+
+    canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', e => { if (isDragging) { rotY += (e.clientX - lastX) * 0.008; lastX = e.clientX; } });
+    canvas.addEventListener('touchstart', e => { isDragging = true; lastX = e.touches[0].clientX; });
+    window.addEventListener('touchend', () => isDragging = false);
+    window.addEventListener('touchmove', e => { if (isDragging) { rotY += (e.touches[0].clientX - lastX) * 0.008; lastX = e.touches[0].clientX; } });
+
+    function project(x, y, z) {
+      const cos = Math.cos(rotY), sin = Math.sin(rotY);
+      const rx = x * cos - z * sin;
+      const rz = x * sin + z * cos;
+      const fov = 560, camZ = 470;
+      const scale = fov / (camZ + rz);
+      return { x: W * 0.45 + rx * scale, y: H * 0.62 - y * scale, scale, z: rz };
+    }
+
+    // Tạo cây thông 3D khối đặc nhiều tầng + dải đèn xoắn ốc + quả châu
+    const ornaments = [];
+    const jewelColors = ['#ef4444', '#3b82f6', '#eab308', '#ec4899', '#10b981'];
+    for (let i = 0; i < 65; i++) {
+      const t = i / 65;
+      const y = -95 + t * 265;
+      const r = (1 - t * 0.88) * 145;
+      const a = t * Math.PI * 11;
+      ornaments.push({
+        x: Math.cos(a) * r, y, z: Math.sin(a) * r,
+        color: jewelColors[i % jewelColors.length],
+        isBulb: i % 2 === 0,
+        phase: i * 0.5
+      });
+    }
+
+    const gifts = [
+      { x: -85, y: -115, z: 60, w: 42, h: 36, color: '#dc2626', rib: '#facc15', idx: 0 },
+      { x: 75, y: -115, z: 65, w: 38, h: 32, color: '#2563eb', rib: '#ffffff', idx: 1 },
+      { x: -5, y: -115, z: 98, w: 40, h: 34, color: '#d97706', rib: '#ef4444', idx: 2 }
+    ];
+
+    const frames = albumList.map((item, idx) => {
+      const a = (idx / albumList.length) * Math.PI * 2 + 0.4;
+      const y = -45 + (idx % 3) * 65;
+      const t = (y + 100) / 280;
+      const r = (1 - t * 0.88) * 148 + 8;
+      return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, idx };
+    });
+
+    const snow = Array.from({ length: 130 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 1.5 + Math.random() * 2.5, sp: 0.6 + Math.random() * 1.4
+    }));
+
+    let hitAreas = [];
+
+    function drawBgForestAndMoon() {
+      // Bầu trời đêm gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#071324');
+      sky.addColorStop(0.65, '#132a46');
+      sky.addColorStop(1, '#1e3a5f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Mặt trăng tròn tỏa sáng góc trên phải
+      const mx = W * 0.82, my = H * 0.18;
+      const moonGlow = ctx.createRadialGradient(mx, my, 10, mx, my, 130);
+      moonGlow.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
+      moonGlow.addColorStop(0.25, 'rgba(254, 240, 138, 0.35)');
+      moonGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath(); ctx.arc(mx, my, 130, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fefce8';
+      ctx.beginPath(); ctx.arc(mx, my, 32, 0, Math.PI * 2); ctx.fill();
+
+      // Mặt đất tuyết trắng
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, H * 0.88, W * 0.75, H * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Các cây thông nền phía xa
+      const bgTrees = [0.08, 0.2, 0.72, 0.88, 0.96];
+      bgTrees.forEach((px, i) => {
+        const bx = W * px, by = H * 0.68 + (i % 2) * 15, bh = 95 + (i % 3) * 20;
+        ctx.fillStyle = '#133c29';
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.moveTo(bx, by - bh + k * 22);
+          ctx.lineTo(bx - 24 - k * 6, by - bh + 45 + k * 25);
+          ctx.lineTo(bx + 24 + k * 6, by - bh + 45 + k * 25);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawMainTreeBody() {
+      const base = project(0, -110, 0);
+      const s = base.scale;
+      // Thân cây
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(base.x - 18 * s, base.y - 10 * s, 36 * s, 40 * s);
+
+      // 5 tầng tán lá thông xanh đậm có viền tuyết
+      const tiers = [
+        { y: -95, w: 155, h: 95 },
+        { y: -40, w: 130, h: 85 },
+        { y: 12, w: 105, h: 78 },
+        { y: 60, w: 80, h: 70 },
+        { y: 105, w: 55, h: 65 }
+      ];
+      tiers.forEach(t => {
+        const p = project(0, t.y, 0);
+        const grad = ctx.createLinearGradient(p.x - t.w * s, p.y, p.x + t.w * s, p.y);
+        grad.addColorStop(0, '#064e3b');
+        grad.addColorStop(0.5, '#15803d');
+        grad.addColorStop(1, '#052e16');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - t.h * s);
+        ctx.lineTo(p.x - t.w * s, p.y);
+        ctx.quadraticCurveTo(p.x, p.y + 14 * s, p.x + t.w * s, p.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Viền tuyết trắng dưới mép lá
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.moveTo(p.x - t.w * s * 0.96, p.y - 2 * s);
+        ctx.quadraticCurveTo(p.x, p.y + 13 * s, p.x + t.w * s * 0.96, p.y - 2 * s);
+        ctx.stroke();
+      });
+
+      // Ngôi sao vàng trên đỉnh
+      const top = project(0, 178, 0);
+      ctx.save();
+      ctx.translate(top.x, top.y);
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = (i % 2 === 0 ? 22 : 9) * s;
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSnowman() {
+      const sx = W * 0.78, sy = H * 0.68;
+      const s = Math.min(W, H) / 720;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(s, s);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath(); ctx.ellipse(0, 56, 46, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Thân người tuyết
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 16, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -40, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -84, 22, 0, Math.PI * 2); ctx.fill();
+
+      // Khăn quàng đỏ & cúc áo
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-21, -64, 42, 9);
+      ctx.fillRect(8, -58, 9, 25);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(-7, -88, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(7, -88, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -42, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -26, 3, 0, Math.PI * 2); ctx.fill();
+
+      // Mũi cà rốt
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.moveTo(0, -83); ctx.lineTo(-18, -79); ctx.lineTo(0, -77); ctx.closePath(); ctx.fill();
+
+      // Mũ đen
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-25, -106, 50, 6);
+      ctx.fillRect(-15, -130, 30, 24);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-15, -112, 30, 4);
+
+      ctx.restore();
+    }
+
+    let time = 0;
+    function animate() {
+      time += 0.03;
+      if (!isDragging) rotY += 0.005;
+      hitAreas = [];
+
+      drawBgForestAndMoon();
+      drawMainTreeBody();
+
+      const items = [];
+      ornaments.forEach(o => { const p = project(o.x, o.y, o.z); if (p.z < 40) items.push({ type: 'orn', z: p.z, p, data: o }); });
+      frames.forEach(f => { const p = project(f.x, f.y, f.z); if (p.z < 55) items.push({ type: 'frame', z: p.z, p, data: f }); });
+      gifts.forEach(g => { const p = project(g.x, g.y, g.z); items.push({ type: 'gift', z: p.z, p, data: g }); });
+
+      items.sort((a, b) => b.z - a.z);
+
+      items.forEach(it => {
+        const { p, data } = it;
+        if (it.type === 'orn') {
+          ctx.beginPath();
+          const r = (data.isBulb ? 4.5 : 7.5) * p.scale;
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = data.isBulb ? '#fef08a' : data.color;
+          if (data.isBulb) {
+            ctx.shadowColor = '#fde047';
+            ctx.shadowBlur = 12 + Math.sin(time * 4 + data.phase) * 6;
+          }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (it.type === 'frame') {
+          const fw = 44 * p.scale, fh = 52 * p.scale;
+          const fx = p.x - fw / 2, fy = p.y - fh / 2;
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8;
+          ctx.fillRect(fx, fy, fw, fh);
+          ctx.shadowBlur = 0;
+
+          const im = loadedImgs[data.idx];
+          const pad = 3.5 * p.scale;
+          if (im && im.complete && im.naturalWidth > 0) {
+            ctx.drawImage(im, fx + pad, fy + pad, fw - pad * 2, fh - pad * 3);
+          } else {
+            ctx.fillStyle = '#fda4af';
+            ctx.fillRect(fx + pad, fy + pad, fw - pad * 2, fh - pad * 3);
+            ctx.fillStyle = '#be123c';
+            ctx.font = Math.max(10, Math.round(13 * p.scale)) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('❤', p.x, fy + fh * 0.52);
+          }
+          hitAreas.push({ x: fx, y: fy, w: fw, h: fh, type: 'photo', idx: data.idx });
+        } else if (it.type === 'gift') {
+          const gw = data.w * p.scale, gh = data.h * p.scale;
+          const gx = p.x - gw / 2, gy = p.y - gh / 2;
+          ctx.fillStyle = data.color;
+          ctx.fillRect(gx, gy, gw, gh);
+          ctx.fillStyle = data.rib;
+          ctx.fillRect(gx + gw * 0.42, gy, gw * 0.16, gh);
+          ctx.fillRect(gx, gy + gh * 0.42, gw, gh * 0.16);
+          hitAreas.push({ x: gx, y: gy, w: gw, h: gh, type: 'gift', idx: data.idx });
+        }
+      });
+
+      drawSnowman();
+
+      // Tuyết rơi
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      snow.forEach(s => {
+        s.y += s.sp;
+        if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // ========================================================
+    // XỬ LÝ MỞ ALBUM ẢNH & MỞ THƯ HỘP QUÀ
+    // ========================================================
+    let currentPhotoIdx = 0;
+
+    function openPhotoAlbum(idx) {
+      currentPhotoIdx = idx;
+      renderAlbumSlide();
+      document.getElementById('photo-modal').style.display = 'flex';
+    }
+
+    function renderAlbumSlide() {
+      const item = albumList[currentPhotoIdx];
+      document.getElementById('album-img').src = item.img;
+      document.getElementById('album-caption').innerText = item.caption;
+    }
+
+    function changePhoto(step) {
+      currentPhotoIdx = (currentPhotoIdx + step + albumList.length) % albumList.length;
+      renderAlbumSlide();
+    }
+
+    function openGiftLetter(idx) {
+      isSnowmanBubbleDismissed = true;
+      document.getElementById('snowman-bubble').classList.remove('show');
+      const text = giftLetters[idx];
+      viewedLetterTexts.add(text);
+      document.getElementById('letter-text').innerText = text;
+      document.getElementById('letter-modal').style.display = 'flex';
+    }
+
+    function closeModals() {
+      document.getElementById('photo-modal').style.display = 'none';
+      document.getElementById('letter-modal').style.display = 'none';
+    }
+
+    canvas.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      for (let i = hitAreas.length - 1; i >= 0; i--) {
+        const h = hitAreas[i];
+        if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+          if (h.type === 'photo') openPhotoAlbum(h.idx);
+          else openGiftLetter(h.idx);
+          break;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
